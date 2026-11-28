@@ -516,27 +516,36 @@ export default function App() {
 
   const selected = visibleMenu.find(x => x.key === active) || visibleMenu[0] || menu[0];
   const activeEmployees = employees.filter(x => x.is_active).length;
+  const activeBranches = branches.filter(x => x.is_active).length;
+  const activeSamities = samities.filter(x => x.status === 'active').length;
+  const shortcuts = visibleMenu.filter(x => ['collection','opening_data','loans','reports','members','savings'].includes(x.key));
+  const menuIcons: Partial<Record<ModuleKey,string>> = {dashboard:'⌂',employees:'♙',users:'♧',savings:'◈',opening_data:'＋',collection:'▤',loans:'৳',reports:'▥',audit:'◷',area_master:'⌖',samity:'◎',samity_day_change:'◷',samity_staff:'♧',samity_branch_transfer:'⇄',employee_transfer:'⇄',member_transfer:'⇄',members:'♙',optional_savings:'◇',holiday_calendar:'▦'};
+  const todayLabel = new Date().toLocaleDateString('bn-BD',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   return <div className="shell">
     <aside className="side">
-      <div className="brand"><div className="logo small">S&L</div><span><b>Saving & Loan</b><small>Management System</small></span></div>
-      <nav>{visibleMenu.map(x => <button key={x.key} className={active === x.key ? 'nav active' : 'nav'} onClick={() => setActive(x.key)}>{x.label}</button>)}</nav>
-      <div className="side-user"><b>{fullName || session.user.email}</b><small>{role || 'Role not assigned'}</small></div>
-      <button className="logout" onClick={() => supabase?.auth.signOut()}>Logout</button>
+      <div className="brand"><div className="logo small">S&L</div><span><b>Saving & Loan</b><small>MANAGEMENT SYSTEM</small></span></div>
+      <div className="side-caption">WORKSPACE</div>
+      <nav>{visibleMenu.map(x => <button key={x.key} className={active === x.key ? 'nav active' : 'nav'} onClick={() => setActive(x.key)}><span className="nav-icon">{menuIcons[x.key] || '•'}</span><span>{x.label}</span>{active === x.key && <i className="nav-indicator"/>}</button>)}</nav>
+      <div className="side-user"><div className="avatar">{(fullName || 'U').slice(0,1)}</div><div><b>{fullName || session.user.email}</b><small>{role || 'Role not assigned'}</small></div></div>
+      <button className="logout" onClick={() => supabase?.auth.signOut()}><span>↪</span> Logout</button>
     </aside>
     <main className="main">
-      <header><div><p className="eyebrow">MANAGEMENT CONSOLE</p><h1>{selected.label}</h1></div><span className="pill">{session.user.email}</span></header>
+      <header className="topbar"><div><p className="eyebrow">SAVINGS & LOAN / WORKSPACE</p><h1>{selected.label}</h1></div><div className="topbar-meta"><span className="today-label">◷ {todayLabel}</span><span className="profile-pill"><span className="online-dot"/>{fullName || session.user.email}</span></div></header>
       {error && <div className="notice error-box">{error}</div>}
       {notice && <div className="notice">{notice}</div>}
       {active === 'dashboard' && <>
-        <section className="hero"><div><p className="eyebrow">WELCOME, {fullName || 'ADMIN'}</p><h2>সঞ্চয় ও ঋণ ব্যবস্থাপনা</h2><p>আপনার প্রতিষ্ঠানের কর্মী, শাখা ও সদস্যদের সার্বিক তথ্য।</p></div><div className="money">৳</div></section>
-        <section className="stats">
-          <article><span>মোট কর্মী</span><strong>{employees.length}</strong><small>Employee records</small></article>
-          <article><span>সক্রিয় কর্মী</span><strong>{activeEmployees}</strong><small>Active employees</small></article>
-          <article><span>মোট শাখা</span><strong>{branches.length}</strong><small>Branch records</small></article>
-          <article><span>মোট সদস্য</span><strong>{memberCount ?? '—'}</strong><small>Member records</small></article>
+        <section className="dashboard-welcome"><div className="welcome-copy"><p className="welcome-kicker">WELCOME BACK, {(fullName || 'ADMIN').toUpperCase()}</p><h2>আপনার প্রতিষ্ঠানের সার্বিক চিত্র</h2><p>সঞ্চয়, ঋণ, সদস্য ও শাখা ব্যবস্থাপনা—সবকিছু এক জায়গায়।</p><div className="welcome-actions"><button onClick={() => setActive('collection')}>আজকের আদায় সিট <span>→</span></button><button className="welcome-ghost" onClick={loadData}>↻ তথ্য Refresh</button></div></div><div className="welcome-art"><div className="art-circle circle-one"/><div className="art-circle circle-two"/><div className="art-card"><small>FINANCIAL MANAGEMENT</small><strong>৳</strong><span>সঞ্চয় • ঋণ • অগ্রগতি</span></div></div></section>
+        <div className="dashboard-section-title"><div><p className="eyebrow">OVERVIEW</p><h2>প্রতিষ্ঠানের সংক্ষিপ্ত চিত্র</h2></div><span className="live-label"><i/> লাইভ ডেটা</span></div>
+        <section className="stats dashboard-stats">
+          <article className="stat-card stat-members"><div className="stat-top"><span>মোট সদস্য</span><i>♙</i></div><strong>{memberCount ?? '—'}</strong><small>নিবন্ধিত সদস্য</small></article>
+          <article className="stat-card stat-staff"><div className="stat-top"><span>মোট কর্মী</span><i>♧</i></div><strong>{employees.length}</strong><small>সক্রিয় {activeEmployees} জন</small></article>
+          <article className="stat-card stat-branches"><div className="stat-top"><span>মোট শাখা</span><i>⌂</i></div><strong>{branches.length}</strong><small>সক্রিয় {activeBranches} টি</small></article>
+          <article className="stat-card stat-samity"><div className="stat-top"><span>মোট সমিতি</span><i>◎</i></div><strong>{samities.length}</strong><small>সক্রিয় {activeSamities} টি</small></article>
         </section>
-        <section className="panel"><div><p className="eyebrow">ACCOUNT</p><h2>{fullName || 'ব্যবহারকারী'}</h2><p>আপনার ভূমিকা: {role || 'নির্ধারিত নয়'}</p></div><div className="quick-actions"><button onClick={() => setActive('employees')}>Employee List দেখুন</button><button className="secondary" onClick={loadData}>তথ্য Refresh</button></div></section>
-        <p className="muted dashboard-foot">সক্রিয় User Account: {userCount ?? 'অনুমতি নেই'}</p>
+        <section className="dashboard-lower">
+          <div className="dashboard-panel shortcuts-panel"><div className="dashboard-panel-head"><div><p className="eyebrow">QUICK ACCESS</p><h3>দ্রুত কাজ শুরু করুন</h3></div><span>আপনার অনুমতিপ্রাপ্ত মডিউল</span></div><div className="shortcut-grid">{shortcuts.map(x=><button key={x.key} className="shortcut-card" onClick={()=>setActive(x.key)}><span className="shortcut-icon">{menuIcons[x.key]||'•'}</span><span><b>{x.label}</b><small>{x.desc}</small></span><i>↗</i></button>)}</div></div>
+          <div className="dashboard-panel account-panel"><p className="eyebrow">MY ACCOUNT</p><div className="account-avatar">{(fullName||'U').slice(0,1)}</div><h3>{fullName || 'ব্যবহারকারী'}</h3><span className="role-chip">{role || 'Role not assigned'}</span><div className="account-divider"/><div className="account-line"><span>ব্যবহারকারী অ্যাকাউন্ট</span><b>{userCount ?? '—'}</b></div><div className="account-line"><span>কর্মী</span><b>{employees.length}</b></div><button className="account-refresh" onClick={loadData}>↻ সর্বশেষ তথ্য লোড করুন</button></div>
+        </section>
       </>}
       {active === 'employees' && <section className="workspace">
         <div className="section-head"><div><h2>কর্মী ব্যবস্থাপনা</h2><p>কর্মীর তথ্য যোগ, খোঁজা ও হালনাগাদ করুন।</p></div>{canDo('employees', 'create') && <button onClick={startNewEmployee}>+ নতুন Employee</button>}</div>
