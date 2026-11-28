@@ -23,6 +23,7 @@ export default function CollectionModule({samities,canDo}:Props) {
   const [fridayEnabled,setFridayEnabled]=useState(true);
   const [dailyHolidayClosed,setDailyHolidayClosed]=useState(false);
   const [dailyHolidayReason,setDailyHolidayReason]=useState('');
+  const [dailyClosedSamityIds,setDailyClosedSamityIds]=useState<string[]>([]);
   const [loading,setLoading]=useState(false);
   const [notice,setNotice]=useState('');
   const [dailyDate,setDailyDate]=useState(dateText(new Date()));
@@ -44,24 +45,28 @@ export default function CollectionModule({samities,canDo}:Props) {
       ? samities.filter(s=>s.branch_id===profile.branch_id)
       : samities,[samities,profile,assignedSamityIds]);
   useEffect(()=>{let live=true;(async()=>{
-    if(!supabase||!dailyDate){setDailyHolidayClosed(false);setDailyHolidayReason('');return;}
+    if(!supabase||!dailyDate){setDailyHolidayClosed(false);setDailyHolidayReason('');setDailyClosedSamityIds([]);return;}
     const [{data:holidays,error:holidayError},{data:settings,error:settingsError},{data:closures,error:closureError}]=await Promise.all([
       supabase.from('holiday_calendar').select('scope,branch_id,samity_id,date_from,date_to').eq('is_active',true).lte('date_from',dailyDate).gte('date_to',dailyDate),
       supabase.from('holiday_calendar_settings').select('friday_holiday_enabled').eq('id',1).maybeSingle(),
       supabase.from('samity_week_closures').select('samity_id').eq('closure_date',dailyDate)
     ]);
     if(!live)return;
-    if(holidayError||settingsError||closureError){setDailyHolidayClosed(false);setDailyHolidayReason('');return;}
+    if(holidayError||settingsError||closureError){setDailyHolidayClosed(false);setDailyHolidayReason('');setDailyClosedSamityIds([]);return;}
     const weekday=new Date(dailyDate+'T12:00:00').getDay();
     const fridayOff=Boolean(settings?.friday_holiday_enabled)&&weekday===5;
-    const applicable=(holidays||[]).some(h=>h.scope==='organization'||(h.scope==='branch'&&visibleSamities.some(s=>s.branch_id===h.branch_id&&Number(s.meeting_day)===weekday))||(h.scope==='samity'&&visibleSamities.some(s=>s.id===h.samity_id&&Number(s.meeting_day)===weekday)));
-    const closedIds=new Set((closures||[]).map(x=>x.samity_id));
-    const scheduled=visibleSamities.filter(s=>s.status==='active'&&Number(s.meeting_day)===weekday);
-    const allClosed=scheduled.length>0&&scheduled.every(s=>closedIds.has(s.id));
-    setDailyHolidayClosed(fridayOff||applicable||allClosed);
-    setDailyHolidayReason(fridayOff?'শুক্রবার সাপ্তাহিক ছুটি':applicable?'ঘোষিত ছুটি':allClosed?'সমিতির সাপ্তাহিক বন্ধ':'');
+    const organizationOff=(holidays||[]).some(h=>h.scope==='organization');
+    const branchOff=visibleSamities.some(s=>Number(s.meeting_day)===weekday&&(holidays||[]).some(h=>h.scope==='branch'&&h.branch_id===s.branch_id));
+    setDailyHolidayClosed(fridayOff||organizationOff);
+    setDailyHolidayReason(fridayOff?'শুক্রবার সাপ্তাহিক ছুটি':organizationOff?'প্রতিষ্ঠানের ঘোষিত ছুটি':branchOff?'শাখার ঘোষিত ছুটি':'');
+    const closed=new Set((closures||[]).map(x=>x.samity_id));
+    for(const s of visibleSamities){
+      const samityHoliday=(holidays||[]).some(h=>(h.scope==='samity'&&h.samity_id===s.id)||(h.scope==='branch'&&h.branch_id===s.branch_id));
+      if(samityHoliday)closed.add(s.id);
+    }
+    setDailyClosedSamityIds([...closed]);
   })();return()=>{live=false}},[dailyDate,visibleSamities]);
-  const dailySamities=useMemo(()=>dailyHolidayClosed?[]:visibleSamities.filter(s=>s.status==='active'&&Number(s.meeting_day)===new Date(dailyDate+'T12:00:00').getDay()),[visibleSamities,dailyDate,dailyHolidayClosed]);
+  const dailySamities=useMemo(()=>dailyHolidayClosed?[]:visibleSamities.filter(s=>s.status==='active'&&Number(s.meeting_day)===new Date(dailyDate+'T12:00:00').getDay()&&!dailyClosedSamityIds.includes(s.id)),[visibleSamities,dailyDate,dailyHolidayClosed,dailyClosedSamityIds]);
   useEffect(()=>{let live=true;(async()=>{
     if(!supabase)return;
     const {data:{user}}=await supabase.auth.getUser();
