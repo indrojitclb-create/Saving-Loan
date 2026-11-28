@@ -133,3 +133,65 @@ button:focus-visible{outline:3px solid #75b891;outline-offset:2px}
 .workspace .table-wrap td:first-child,.workspace .table-wrap th:first-child{white-space:nowrap}
 @media(max-width:900px){.workspace .stats-grid,.workspace .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.workspace{padding:14px;border-radius:13px}.workspace>.section-head h2{font-size:18px}.workspace .form-grid,.workspace .stats-grid,.workspace .stats{grid-template-columns:1fr}.workspace .step-tabs{position:static;overflow-x:auto;flex-wrap:nowrap}.workspace .step-tabs button{white-space:nowrap}.workspace .form-actions{justify-content:flex-start}.workspace .table-wrap{max-height:65vh}}
+
+
+/* Final usability layer: print-ready reports, readable tables and consistent controls */
+.workspace .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 17px}
+.workspace .toolbar input{flex:1 1 260px;max-width:520px}
+.workspace .toolbar span{margin-left:auto;color:#718278;font-size:11px}
+.workspace .tabs,.workspace [role=tablist]{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px;border:1px solid #e5ece7;border-radius:11px;background:#f6f9f7;margin:12px 0 18px}
+.workspace .tabs button,.workspace [role=tab]{border:1px solid transparent;border-radius:8px;padding:9px 13px;background:transparent;color:#52675a;font-size:12px;font-weight:650}
+.workspace .tabs button.active,.workspace [role=tab][aria-selected=true]{background:#205b42;color:#fff;box-shadow:0 3px 9px #205b4225}
+.workspace .notice{margin:12px 0}
+.workspace .form-actions button,.workspace button.primary{background:#205b42;border-color:#205b42;color:#fff}
+.workspace .form-actions button.secondary,.workspace button.secondary{background:#fff;border-color:#d7e4da;color:#315b43}
+.workspace button.danger{background:#fff5f3;border-color:#f0d2cc;color:#a94336}
+.workspace button:not(:disabled){transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.workspace button:not(:disabled):active{transform:translateY(1px)}
+.workspace .table-wrap table{border-collapse:separate;border-spacing:0}
+.workspace .table-wrap td{border-bottom:1px solid #edf1ee}
+.workspace .table-wrap tbody tr:last-child td{border-bottom:0}
+.workspace .table-wrap tfoot td,.workspace .table-wrap tfoot th{border-top:1px solid #dce8df}
+.workspace .table-wrap td input,.workspace .table-wrap td select{background:#fff}
+.workspace .table-wrap td input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.workspace .empty{text-align:center!important;padding:30px 15px!important}
+.workspace .section-head{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.workspace .section-head>div{min-width:0}
+.workspace .section-head .actions,.workspace .section-head .form-actions{margin:0}
+.workspace .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:14px 0}
+.workspace .summary-card{padding:14px 16px;border:1px solid #e4ece6;border-radius:12px;background:linear-gradient(145deg,#fff,#f8fbf9)}
+.workspace .summary-card span{display:block;color:#75857b;font-size:11px}
+.workspace .summary-card strong{display:block;margin-top:7px;color:#214b38;font-size:20px;font-weight:750;font-variant-numeric:tabular-nums}
+.workspace .summary-card small{display:block;margin-top:4px;color:#8b9990;font-size:10px}
+.workspace .pagination,.workspace .table-pagination{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:14px 0}
+.workspace .pagination span,.workspace .table-pagination span{color:#718278;font-size:11px}
+.workspace .muted{color:#7b8a81}
+.workspace .required::after{content:' *';color:#c65347}
+@page{size:A4 landscape;margin:12mm}
+@media print{
+  html,body,#root{background:#fff!important;color:#111!important}
+  .side,.topbar,.logout,nav,.no-print,.workspace .form-actions,.workspace button,.workspace input,.workspace select,.workspace textarea,.workspace .toolbar,.workspace .tabs,.workspace [role=tablist]{display:none!important}
+  .shell{display:block!important;min-height:0!important;background:#fff!important}
+  .main{padding:0!important;margin:0!important;max-width:none!important}
+  .workspace{padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;overflow:visible!important}
+  .workspace .section-head{margin:0 0 12px!important;padding:0 0 8px!important;border-bottom:1px solid #999!important}
+  .workspace .section-head h2{font-size:18pt!important;color:#111!important}
+  .workspace .section-head p,.workspace .eyebrow,.workspace .muted{color:#333!important}
+  .workspace .table-wrap{max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important}
+  .workspace table{width:100%!important;min-width:0!important;font-size:8pt!important;page-break-inside:auto}
+  .workspace thead{display:table-header-group}
+  .workspace tfoot{display:table-row-group}
+  .workspace tr{page-break-inside:avoid}
+  .workspace th,.workspace td{padding:4px 5px!important;color:#111!important;background:#fff!important;border:1px solid #bbb!important;font-size:8pt!important}
+  .workspace th{font-weight:700!important}
+  .workspace .panel,.workspace .summary-card{box-shadow:none!important;border:1px solid #bbb!important;break-inside:avoid}
+  .workspace .stats,.workspace .summary-grid{grid-template-columns:repeat(4,1fr)!important}
+  .workspace a{color:#111!important;text-decoration:none!important}
+}
+@media(max-width:600px){
+  .workspace .toolbar{align-items:stretch}
+  .workspace .toolbar span{margin-left:0}
+  .workspace .tabs,.workspace [role=tablist]{overflow-x:auto;flex-wrap:nowrap}
+  .workspace .tabs button,.workspace [role=tab]{white-space:nowrap}
+  .workspace .section-head{align-items:flex-start}
+}
