@@ -21,6 +21,8 @@ export default function CollectionModule({samities,canDo}:Props) {
   const [closures,setClosures]=useState<any[]>([]);
   const [holidayRows,setHolidayRows]=useState<any[]>([]);
   const [fridayEnabled,setFridayEnabled]=useState(true);
+  const [dailyHolidayClosed,setDailyHolidayClosed]=useState(false);
+  const [dailyHolidayReason,setDailyHolidayReason]=useState('');
   const [loading,setLoading]=useState(false);
   const [notice,setNotice]=useState('');
   const [dailyDate,setDailyDate]=useState(dateText(new Date()));
@@ -41,7 +43,25 @@ export default function CollectionModule({samities,canDo}:Props) {
     : profile?.role==='branch_manager'
       ? samities.filter(s=>s.branch_id===profile.branch_id)
       : samities,[samities,profile,assignedSamityIds]);
-  const dailySamities=useMemo(()=>visibleSamities.filter(s=>s.status==='active'&&Number(s.meeting_day)===new Date(dailyDate+'T12:00:00').getDay()),[visibleSamities,dailyDate]);
+  useEffect(()=>{let live=true;(async()=>{
+    if(!supabase||!dailyDate){setDailyHolidayClosed(false);setDailyHolidayReason('');return;}
+    const [{data:holidays,error:holidayError},{data:settings,error:settingsError},{data:closures,error:closureError}]=await Promise.all([
+      supabase.from('holiday_calendar').select('scope,branch_id,samity_id,date_from,date_to').eq('is_active',true).lte('date_from',dailyDate).gte('date_to',dailyDate),
+      supabase.from('holiday_calendar_settings').select('friday_holiday_enabled').eq('id',1).maybeSingle(),
+      supabase.from('samity_week_closures').select('samity_id').eq('closure_date',dailyDate)
+    ]);
+    if(!live)return;
+    if(holidayError||settingsError||closureError){setDailyHolidayClosed(false);setDailyHolidayReason('');return;}
+    const weekday=new Date(dailyDate+'T12:00:00').getDay();
+    const fridayOff=Boolean(settings?.friday_holiday_enabled)&&weekday===5;
+    const applicable=(holidays||[]).some(h=>h.scope==='organization'||(h.scope==='branch'&&visibleSamities.some(s=>s.branch_id===h.branch_id&&Number(s.meeting_day)===weekday))||(h.scope==='samity'&&visibleSamities.some(s=>s.id===h.samity_id&&Number(s.meeting_day)===weekday)));
+    const closedIds=new Set((closures||[]).map(x=>x.samity_id));
+    const scheduled=visibleSamities.filter(s=>s.status==='active'&&Number(s.meeting_day)===weekday);
+    const allClosed=scheduled.length>0&&scheduled.every(s=>closedIds.has(s.id));
+    setDailyHolidayClosed(fridayOff||applicable||allClosed);
+    setDailyHolidayReason(fridayOff?'শুক্রবার সাপ্তাহিক ছুটি':applicable?'ঘোষিত ছুটি':allClosed?'সমিতির সাপ্তাহিক বন্ধ':'');
+  })();return()=>{live=false}},[dailyDate,visibleSamities]);
+  const dailySamities=useMemo(()=>dailyHolidayClosed?[]:visibleSamities.filter(s=>s.status==='active'&&Number(s.meeting_day)===new Date(dailyDate+'T12:00:00').getDay()),[visibleSamities,dailyDate,dailyHolidayClosed]);
   useEffect(()=>{let live=true;(async()=>{
     if(!supabase)return;
     const {data:{user}}=await supabase.auth.getUser();
@@ -229,9 +249,10 @@ export default function CollectionModule({samities,canDo}:Props) {
     <div className="section-head"><div><p className="eyebrow">DAILY COLLECTION POSTING</p><h2>দৈনিক আদায় সিট</h2><p>সমিতির নির্ধারিত সভার দিন অনুযায়ী সদস্যভিত্তিক আদায় লিখুন।</p></div></div>
     <div className="form-grid">
       <label>আদায়ের তারিখ *<input type="date" value={dailyDate} onChange={e=>{setDailyDate(e.target.value);setSamityId('');}} /></label>
-      <label>সমিতি *<select value={samityId} onChange={e=>setSamityId(e.target.value)}><option value="">সমিতি নির্বাচন</option>{dailySamities.map(x=><option key={x.id} value={x.id}>{x.samity_code} — {x.samity_name}</option>)}</select></label>
+      <label>সমিতি *<select value={samityId} disabled={dailyHolidayClosed} onChange={e=>setSamityId(e.target.value)}><option value="">সমিতি নির্বাচন</option>{dailySamities.map(x=><option key={x.id} value={x.id}>{x.samity_code} — {x.samity_name}</option>)}</select></label>
     </div>
-    {samityId&&<><div className="panel"><b>অবস্থা:</b> {dailyStatus==='closed'?'Day End সম্পন্ন':dailyStatus==='posted'?'Posted':dailyStatus==='draft'?'Draft':'এখনও পোস্ট হয়নি'}　<b>সভার দিন:</b> {['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'][selectedSamity?.meeting_day]||'—'}<p className="muted">শুধু নির্বাচিত তারিখে সভা আছে এমন সমিতিই তালিকায় দেখানো হয়।</p></div>
+    {dailyHolidayClosed&&<div className="notice" role="status">এই তারিখে আদায় বন্ধ — {dailyHolidayReason}। আজ কোনো আদায় সিট তৈরি বা পোস্ট করা যাবে না।</div>}
+    {samityId&&!dailyHolidayClosed&&<><div className="panel"><b>অবস্থা:</b> {dailyStatus==='closed'?'Day End সম্পন্ন':dailyStatus==='posted'?'Posted':dailyStatus==='draft'?'Draft':'এখনও পোস্ট হয়নি'}　<b>সভার দিন:</b> {['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'][selectedSamity?.meeting_day]||'—'}<p className="muted">শুধু নির্বাচিত তারিখে সভা আছে এমন সমিতিই তালিকায় দেখানো হয়।</p></div>
     {dailyRows.length>0 ? <div className="table-wrap"><table><thead><tr><th>SL</th><th>সদস্য কোড ও নাম</th><th>উপস্থিত</th><th>GS জমা</th><th>GS উত্তোলন</th><th>LTS-New জমা</th>{Number(dailyDate.slice(8,10))<=14&&<><th>ঐচ্ছিক সঞ্চয় স্কিম</th><th>ঐচ্ছিক জমা</th></>}<th>ঋণ হিসাব</th><th>ঋণ আদায়</th><th>মন্তব্য</th></tr></thead><tbody>
     {dailyRows.map((r,i)=>{
       const memberLoans=loans.filter(l=>l.member_id===r.member_id&&l.status==='active');
